@@ -1,4 +1,5 @@
 import sys
+import os
 
 
 def main():
@@ -11,14 +12,21 @@ def main():
         elif split_command[0] == "echo":
             print(" ".join(split_command[1:]))
         elif split_command[0] == "type":
-            if split_command[1] == "echo":
-                print("echo is a shell builtin")
-            elif split_command[1] == "exit":
-                print("exit is a shell builtin")
-            elif split_command[1] == "type":
-                print("type is a shell builtin")
+            cmd = split_command[1]
+            if cmd in ["echo", "exit", "type"]:
+                print(f"{cmd} is a shell builtin")
             else:
-                print(f"{split_command[1]}: not found")
+                path_env = os.environ.get("PATH", "")
+                paths = path_env.split(":")
+                found = False
+                for path in paths:
+                    full_path = os.path.join(path, cmd)
+                    if os.path.exists(full_path) and os.access(full_path, os.X_OK):
+                        print(f"{cmd} is {full_path}")
+                        found = True
+                        break
+                if not found:
+                    print(f"{cmd}: not found")
         else:
             print(f"{split_command[0]}: command not found")
 
