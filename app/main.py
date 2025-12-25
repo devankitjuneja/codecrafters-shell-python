@@ -5,9 +5,13 @@ def main():
     while True:
         sys.stdout.write("$ ")
         command = input()
-        if command == "exit":
+        split_command = command.split(" ")
+        if split_command[0] == "exit":
             break
-        print(f"{command}: command not found")
+        elif split_command[0] == "echo":
+            print(" ".join(split_command[1:]))
+        else:
+            print(f"{split_command[0]}: command not found")
 
 
 if __name__ == "__main__":
