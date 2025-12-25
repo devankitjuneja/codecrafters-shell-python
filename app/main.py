@@ -30,7 +30,7 @@ def main():
             print(" ".join(split_command[1:]))
         elif cmd_name == "type":
             target = split_command[1]
-            if target in ["echo", "exit", "type"]:
+            if target in ["echo", "exit", "type", "pwd"]:
                 print(f"{target} is a shell builtin")
             else:
                 path = get_executable_path(target)
@@ -38,6 +38,8 @@ def main():
                     print(f"{target} is {path}")
                 else:
                     print(f"{target}: not found")
+        elif cmd_name == "pwd":
+            print(os.getcwd())
         else:
             executable = get_executable_path(cmd_name)
             if executable:
