@@ -1,34 +1,52 @@
 import sys
 import os
+import subprocess
+
+
+def get_executable_path(cmd):
+    path_env = os.environ.get("PATH", "")
+    paths = path_env.split(":")
+    for path in paths:
+        full_path = os.path.join(path, cmd)
+        if os.path.exists(full_path) and os.access(full_path, os.X_OK):
+            return full_path
+    return None
 
 
 def main():
     while True:
         sys.stdout.write("$ ")
-        command = input()
-        split_command = command.split(" ")
-        if split_command[0] == "exit":
+        try:
+            command = input()
+        except EOFError:
             break
-        elif split_command[0] == "echo":
+
+        split_command = command.split(" ")
+        cmd_name = split_command[0]
+        print(split_command)
+        print(cmd_name)
+
+        if cmd_name == "exit":
+            break
+        elif cmd_name == "echo":
             print(" ".join(split_command[1:]))
-        elif split_command[0] == "type":
-            cmd = split_command[1]
-            if cmd in ["echo", "exit", "type"]:
-                print(f"{cmd} is a shell builtin")
+        elif cmd_name == "type":
+            target = split_command[1]
+            if target in ["echo", "exit", "type"]:
+                print(f"{target} is a shell builtin")
             else:
-                path_env = os.environ.get("PATH", "")
-                paths = path_env.split(":")
-                found = False
-                for path in paths:
-                    full_path = os.path.join(path, cmd)
-                    if os.path.exists(full_path) and os.access(full_path, os.X_OK):
-                        print(f"{cmd} is {full_path}")
-                        found = True
-                        break
-                if not found:
-                    print(f"{cmd}: not found")
+                path = get_executable_path(target)
+                if path:
+                    print(f"{target} is {path}")
+                else:
+                    print(f"{target}: not found")
         else:
-            print(f"{split_command[0]}: command not found")
+            executable = get_executable_path(cmd_name)
+            print(executable)
+            if executable:
+                subprocess.run(split_command)
+            else:
+                print(f"{cmd_name}: command not found")
 
 
 if __name__ == "__main__":
