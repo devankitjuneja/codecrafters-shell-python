@@ -23,8 +23,6 @@ def main():
 
         split_command = command.split(" ")
         cmd_name = split_command[0]
-        print(split_command)
-        print(cmd_name)
 
         if cmd_name == "exit":
             break
@@ -42,7 +40,6 @@ def main():
                     print(f"{target}: not found")
         else:
             executable = get_executable_path(cmd_name)
-            print(executable)
             if executable:
                 subprocess.run(split_command)
             else:
