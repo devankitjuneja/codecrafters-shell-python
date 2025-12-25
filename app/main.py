@@ -3,8 +3,8 @@ import sys
 
 def main():
     sys.stdout.write("$ ")
-    input = sys.stdin.readline().strip()
-    sys.stdout.write(f"{input}: command not found\n")
+    command = input()
+    print(f"{command}: command not found")
 
 
 if __name__ == "__main__":
