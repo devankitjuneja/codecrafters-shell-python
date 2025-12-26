@@ -13,6 +13,27 @@ def get_executable_path(cmd):
     return None
 
 
+def parse_command(command):
+    args = []
+    current_arg = []
+    in_single_quotes = False
+    
+    for char in command:
+        if char == "'":
+            in_single_quotes = not in_single_quotes
+        elif char == " " and not in_single_quotes:
+            if current_arg:
+                args.append("".join(current_arg))
+                current_arg = []
+        else:
+            current_arg.append(char)
+            
+    if current_arg:
+        args.append("".join(current_arg))
+        
+    return args
+
+
 def main():
     while True:
         sys.stdout.write("$ ")
@@ -21,7 +42,9 @@ def main():
         except EOFError:
             break
 
-        split_command = command.split(" ")
+        split_command = parse_command(command)
+        if not split_command:
+            continue
         cmd_name = split_command[0]
 
         if cmd_name == "exit":
