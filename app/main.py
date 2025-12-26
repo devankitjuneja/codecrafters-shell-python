@@ -18,9 +18,15 @@ def parse_command(command):
     current_arg = []
     in_single_quotes = False
     in_double_quotes = False
+    escape_next = False
     
     for char in command:
-        if char == "'" and not in_double_quotes:
+        if escape_next:
+            current_arg.append(char)
+            escape_next = False
+        elif char == "\\" and not in_single_quotes and not in_double_quotes:
+            escape_next = True
+        elif char == "'" and not in_double_quotes:
             in_single_quotes = not in_single_quotes
         elif char == '"' and not in_single_quotes:
             in_double_quotes = not in_double_quotes
