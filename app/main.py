@@ -40,6 +40,13 @@ def main():
                     print(f"{target}: not found")
         elif cmd_name == "pwd":
             print(os.getcwd())
+        elif cmd_name == "cd":
+            # check if path exists
+            path = split_command[1]
+            if not os.path.exists(path):
+                print(f"cd: {path}: No such file or directory")
+            else:
+                os.chdir(path)
         else:
             executable = get_executable_path(cmd_name)
             if executable:
