@@ -41,8 +41,9 @@ def main():
         elif cmd_name == "pwd":
             print(os.getcwd())
         elif cmd_name == "cd":
-            # check if path exists
             path = split_command[1]
+            if path == "~":
+                path = os.path.expanduser("~")
             if not os.path.exists(path):
                 print(f"cd: {path}: No such file or directory")
             else:
