@@ -18,24 +18,45 @@ def parse_command(command):
     current_arg = []
     in_single_quotes = False
     in_double_quotes = False
-    escape_next = False
+    i = 0
     
-    for char in command:
-        if escape_next:
-            current_arg.append(char)
-            escape_next = False
-        elif char == "\\" and not in_single_quotes and not in_double_quotes:
-            escape_next = True
-        elif char == "'" and not in_double_quotes:
+    while i < len(command):
+        char = command[i]
+        
+        if char == "'" and not in_double_quotes:
             in_single_quotes = not in_single_quotes
+            i += 1
         elif char == '"' and not in_single_quotes:
-            in_double_quotes = not in_double_quotes
+            if not in_double_quotes:
+                in_double_quotes = True
+            else:
+                in_double_quotes = False
+            i += 1
         elif char == " " and not in_single_quotes and not in_double_quotes:
             if current_arg:
                 args.append("".join(current_arg))
                 current_arg = []
+            i += 1
+        elif char == "\\" and not in_single_quotes:
+            if in_double_quotes:
+                # Inside double quotes, only escape \ and "
+                if i + 1 < len(command) and command[i+1] in ['\\', '"', '\n']:
+                    current_arg.append(command[i+1])
+                    i += 2
+                else:
+                    current_arg.append(char)
+                    i += 1
+            else:
+                # Outside quotes, escape everything
+                if i + 1 < len(command):
+                    current_arg.append(command[i+1])
+                    i += 2
+                else:
+                    current_arg.append(char)
+                    i += 1
         else:
             current_arg.append(char)
+            i += 1
             
     if current_arg:
         args.append("".join(current_arg))
