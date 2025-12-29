@@ -68,6 +68,7 @@ def parse_redirections(split_command):
     output_file = None
     stderr_file_path = None
     stdout_mode = "w"
+    stderr_mode = "w"
     new_split_command = []
     i = 0
     while i < len(split_command):
@@ -89,13 +90,21 @@ def parse_redirections(split_command):
         elif token == "2>":
             if i + 1 < len(split_command):
                 stderr_file_path = split_command[i + 1]
+                stderr_mode = "w"
+                i += 2
+            else:
+                i += 1
+        elif token == "2>>":
+            if i + 1 < len(split_command):
+                stderr_file_path = split_command[i + 1]
+                stderr_mode = "a"
                 i += 2
             else:
                 i += 1
         else:
             new_split_command.append(token)
             i += 1
-    return new_split_command, output_file, stderr_file_path, stdout_mode
+    return new_split_command, output_file, stderr_file_path, stdout_mode, stderr_mode
 
 
 def handle_exit(args):
@@ -157,7 +166,7 @@ def main():
         if not split_command:
             continue
 
-        split_command, output_file, stderr_file_path, stdout_mode = parse_redirections(split_command)
+        split_command, output_file, stderr_file_path, stdout_mode, stderr_mode = parse_redirections(split_command)
 
         stdout_file = None
         stderr_file = None
@@ -170,7 +179,7 @@ def main():
                 sys.stdout = stdout_file
             
             if stderr_file_path:
-                stderr_file = open(stderr_file_path, "w")
+                stderr_file = open(stderr_file_path, stderr_mode)
                 sys.stderr = stderr_file
 
             cmd_name = split_command[0]
