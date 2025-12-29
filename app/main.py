@@ -1,6 +1,7 @@
 import sys
 import os
 import subprocess
+import readline
 
 
 def get_executable_path(cmd):
@@ -154,7 +155,18 @@ BUILTINS = {
 }
 
 
+def complete(text, state):
+    options = [cmd + " " for cmd in BUILTINS.keys() if cmd.startswith(text)]
+    if state < len(options):
+        return options[state]
+    else:
+        return None
+
+
 def main():
+    readline.set_completer(complete)
+    readline.parse_and_bind("tab: complete")
+
     while True:
         sys.stdout.write("$ ")
         try:
