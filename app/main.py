@@ -157,8 +157,37 @@ BUILTINS = {
 
 def complete(text, state):
     options = [cmd + " " for cmd in BUILTINS.keys() if cmd.startswith(text)]
-    if state < len(options):
-        return options[state]
+    
+    path_env = os.environ.get("PATH", "")
+    paths = path_env.split(":")
+    external_cmds = set()
+    
+    for path in paths:
+        if not os.path.isdir(path):
+            continue
+        try:
+            for filename in os.listdir(path):
+                if filename.startswith(text):
+                    full_path = os.path.join(path, filename)
+                    if os.access(full_path, os.X_OK):
+                        external_cmds.add(filename)
+        except (OSError, PermissionError):
+            continue
+            
+    options.extend([cmd + " " for cmd in sorted(external_cmds)])
+    
+    # Deduplicate while preserving order (options might have duplicates between builtin and external if name collides)
+    # Actually set handles external dups, but builtins vs external collision? 
+    # Builtins take precedence usually, but let's just dedupe purely on string
+    seen = set()
+    unique_options = []
+    for opt in options:
+        if opt not in seen:
+            unique_options.append(opt)
+            seen.add(opt)
+            
+    if state < len(unique_options):
+        return unique_options[state]
     else:
         return None
 
