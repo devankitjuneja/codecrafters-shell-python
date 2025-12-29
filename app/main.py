@@ -77,26 +77,46 @@ def main():
             continue
 
         # Handle output redirection
+        # Handle output redirection
         output_file = None
-        if ">" in split_command:
-            idx = split_command.index(">")
-            if idx + 1 < len(split_command):
-                output_file = split_command[idx + 1]
-                split_command = split_command[:idx]
-        elif "1>" in split_command:
-            idx = split_command.index("1>")
-            if idx + 1 < len(split_command):
-                output_file = split_command[idx + 1]
-                split_command = split_command[:idx]
+        stderr_file_path = None
+        new_split_command = []
+        i = 0
+        while i < len(split_command):
+            token = split_command[i]
+            if token in (">", "1>"):
+                if i + 1 < len(split_command):
+                    output_file = split_command[i + 1]
+                    i += 2
+                else:
+                    i += 1
+            elif token == "2>":
+                if i + 1 < len(split_command):
+                    stderr_file_path = split_command[i + 1]
+                    i += 2
+                else:
+                    i += 1
+            else:
+                new_split_command.append(token)
+                i += 1
+        
+        split_command = new_split_command
 
         stdout_file = None
+        stderr_file = None
         saved_stdout = sys.stdout
+        saved_stderr = sys.stderr
 
         try:
             if output_file:
                 stdout_file = open(output_file, "w")
                 # Redirect sys.stdout for builtins
                 sys.stdout = stdout_file
+            
+            if stderr_file_path:
+                stderr_file = open(stderr_file_path, "w")
+                # Redirect sys.stderr for builtins
+                sys.stderr = stderr_file
 
             cmd_name = split_command[0]
             if cmd_name == "exit":
@@ -126,7 +146,7 @@ def main():
             else:
                 executable = get_executable_path(cmd_name)
                 if executable:
-                   subprocess.run(split_command, stdout=stdout_file if stdout_file else None)
+                   subprocess.run(split_command, stdout=stdout_file if stdout_file else None, stderr=stderr_file if stderr_file else None)
                 else:
                     print(f"{cmd_name}: command not found")
         finally:
@@ -134,6 +154,8 @@ def main():
             sys.stdout = saved_stdout
             if stdout_file:
                 stdout_file.close()
+            if stderr_file:
+                stderr_file.close()
 
 
 if __name__ == "__main__":
