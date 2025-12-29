@@ -78,8 +78,13 @@ def main():
 
         # Handle output redirection
         output_file = None
-        if ">" in split_command or "1>" in split_command:
+        if ">" in split_command:
             idx = split_command.index(">")
+            if idx + 1 < len(split_command):
+                output_file = split_command[idx + 1]
+                split_command = split_command[:idx]
+        elif "1>" in split_command:
+            idx = split_command.index("1>")
             if idx + 1 < len(split_command):
                 output_file = split_command[idx + 1]
                 split_command = split_command[:idx]
