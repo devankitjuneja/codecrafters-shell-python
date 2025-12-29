@@ -64,6 +64,78 @@ def parse_command(command):
     return args
 
 
+def parse_redirections(split_command):
+    output_file = None
+    stderr_file_path = None
+    new_split_command = []
+    i = 0
+    while i < len(split_command):
+        token = split_command[i]
+        if token in (">", "1>"):
+            if i + 1 < len(split_command):
+                output_file = split_command[i + 1]
+                i += 2
+            else:
+                i += 1
+        elif token == "2>":
+            if i + 1 < len(split_command):
+                stderr_file_path = split_command[i + 1]
+                i += 2
+            else:
+                i += 1
+        else:
+            new_split_command.append(token)
+            i += 1
+    return new_split_command, output_file, stderr_file_path
+
+
+def handle_exit(args):
+    sys.exit(0)
+
+
+def handle_echo(args):
+    print(" ".join(args))
+
+
+def handle_type(args):
+    if not args:
+        return
+    target = args[0]
+    if target in BUILTINS:
+        print(f"{target} is a shell builtin")
+    else:
+        path = get_executable_path(target)
+        if path:
+            print(f"{target} is {path}")
+        else:
+            print(f"{target}: not found")
+
+
+def handle_pwd(args):
+    print(os.getcwd())
+
+
+def handle_cd(args):
+    if not args:
+        return
+    path = args[0]
+    if path == "~":
+        path = os.path.expanduser("~")
+    if not os.path.exists(path):
+        print(f"cd: {path}: No such file or directory")
+    else:
+        os.chdir(path)
+
+
+BUILTINS = {
+    "exit": handle_exit,
+    "echo": handle_echo,
+    "type": handle_type,
+    "pwd": handle_pwd,
+    "cd": handle_cd,
+}
+
+
 def main():
     while True:
         sys.stdout.write("$ ")
@@ -76,31 +148,7 @@ def main():
         if not split_command:
             continue
 
-        # Handle output redirection
-        # Handle output redirection
-        output_file = None
-        stderr_file_path = None
-        new_split_command = []
-        i = 0
-        while i < len(split_command):
-            token = split_command[i]
-            if token in (">", "1>"):
-                if i + 1 < len(split_command):
-                    output_file = split_command[i + 1]
-                    i += 2
-                else:
-                    i += 1
-            elif token == "2>":
-                if i + 1 < len(split_command):
-                    stderr_file_path = split_command[i + 1]
-                    i += 2
-                else:
-                    i += 1
-            else:
-                new_split_command.append(token)
-                i += 1
-        
-        split_command = new_split_command
+        split_command, output_file, stderr_file_path = parse_redirections(split_command)
 
         stdout_file = None
         stderr_file = None
@@ -110,48 +158,28 @@ def main():
         try:
             if output_file:
                 stdout_file = open(output_file, "w")
-                # Redirect sys.stdout for builtins
                 sys.stdout = stdout_file
             
             if stderr_file_path:
                 stderr_file = open(stderr_file_path, "w")
-                # Redirect sys.stderr for builtins
                 sys.stderr = stderr_file
 
             cmd_name = split_command[0]
-            if cmd_name == "exit":
-                break
-            elif cmd_name == "echo":
-                print(" ".join(split_command[1:]))
-            elif cmd_name == "type":
-                target = split_command[1]
-                if target in ["echo", "exit", "type", "pwd"]:
-                    print(f"{target} is a shell builtin")
-                else:
-                    path = get_executable_path(target)
-                    if path:
-                        print(f"{target} is {path}")
-                    else:
-                        print(f"{target}: not found")
-            elif cmd_name == "pwd":
-                print(os.getcwd())
-            elif cmd_name == "cd":
-                path = split_command[1]
-                if path == "~":
-                    path = os.path.expanduser("~")
-                if not os.path.exists(path):
-                    print(f"cd: {path}: No such file or directory")
-                else:
-                    os.chdir(path)
+            args = split_command[1:]
+
+            if cmd_name in BUILTINS:
+                BUILTINS[cmd_name](args)
             else:
                 executable = get_executable_path(cmd_name)
                 if executable:
-                   subprocess.run(split_command, stdout=stdout_file if stdout_file else None, stderr=stderr_file if stderr_file else None)
+                   subprocess.run([cmd_name] + args, stdout=stdout_file if stdout_file else None, stderr=stderr_file if stderr_file else None)
                 else:
                     print(f"{cmd_name}: command not found")
+        except SystemExit:
+            break
         finally:
-            # Restore stdout
             sys.stdout = saved_stdout
+            sys.stderr = saved_stderr
             if stdout_file:
                 stdout_file.close()
             if stderr_file:
