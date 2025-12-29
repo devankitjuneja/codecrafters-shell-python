@@ -192,9 +192,18 @@ def complete(text, state):
         return None
 
 
+def display_matches(substitution, matches, longest_match_length):
+    print()
+    print("  ".join([match.strip() for match in matches]))
+    sys.stdout.write("$ " + readline.get_line_buffer())
+    sys.stdout.flush()
+
+
 def main():
     readline.set_completer(complete)
     readline.parse_and_bind("tab: complete")
+    readline.parse_and_bind("set show-all-if-ambiguous off")
+    readline.set_completion_display_matches_hook(display_matches)
 
     while True:
         sys.stdout.write("$ ")
